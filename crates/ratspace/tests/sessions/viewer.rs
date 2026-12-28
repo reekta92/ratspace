@@ -3,6 +3,8 @@
 mod cast;
 #[path = "viewer/notifications.rs"]
 mod notifications;
+#[path = "viewer/portals.rs"]
+mod portals;
 use super::{Home, client, until};
 use ratspace_component::workspace::request;
 use rustix::net::{
