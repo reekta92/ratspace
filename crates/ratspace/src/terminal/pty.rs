@@ -135,6 +135,9 @@ impl PtySession {
         for (name, value) in &host.environment {
             command.env(name, value);
         }
+        if let Some(desktop) = host.desktop_name() {
+            command.env("XDG_CURRENT_DESKTOP", desktop);
+        }
         command.env_remove("WAYLAND_SOCKET");
         if host.headless {
             command.env_remove("DISPLAY");
