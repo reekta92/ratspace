@@ -134,3 +134,25 @@ pane_opacity = 0.8
 ```
 
 `pane_opacity` ranges from `0.0` (transparent) to `1.0` (opaque). Relative paths start at the config directory.
+
+## Desktop portals
+
+In TTY sessions, Ratspace registers a native `org.freedesktop.impl.portal.desktop.ratspace` backend for `Settings` (dark/light appearance and accent color derived from `[theme]` and `[compositor.style]`), `Screenshot` (with explicit user-consent picker and `PickColor`), and optional `FileChooser`.
+
+By default, file dialogs use your installed graphical portal (`gtk`, `kde`, or `lxqt`). To use Ratspace's built-in Explorer component in a floating dialog pane instead, enable it in `ratspace.toml` and run `ratspace reload`:
+
+```toml
+[compositor]
+file_chooser = "explorer"
+```
+
+To use an external terminal file chooser such as `xdg-desktop-portal-termfilechooser` (`yazi` / `lf`), override the route in `~/.config/xdg-desktop-portal/ratspace-portals.conf`:
+
+```ini
+[preferred]
+default=gtk;kde;lxqt;*
+org.freedesktop.impl.portal.Settings=ratspace;gtk;kde;*
+org.freedesktop.impl.portal.Screenshot=ratspace
+org.freedesktop.impl.portal.FileChooser=termfilechooser
+org.freedesktop.impl.portal.ScreenCast=wlr
+```
