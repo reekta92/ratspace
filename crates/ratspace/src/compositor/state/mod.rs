@@ -33,7 +33,6 @@ use smithay::{
         },
         shm::ShmState,
         viewporter::ViewporterState,
-        xdg_foreign::XdgForeignState,
     },
 };
 
@@ -77,6 +76,7 @@ mod toplevel;
 mod touchpad;
 pub(in crate::compositor) mod view;
 mod windows;
+mod xdg_foreign;
 mod xdg_shell;
 
 use self::handlers::ClientState;
@@ -135,7 +135,7 @@ pub(crate) struct State {
     keyboards: Vec<smithay::reexports::input::Device>,
     /// XDG shell global used by native Wayland application windows.
     xdg_shell_state: XdgShellState,
-    xdg_foreign_state: XdgForeignState,
+    xdg_foreign_state: xdg_foreign::XdgForeign,
     pending_toplevels: Vec<ToplevelSurface>,
     layer_shell_state: WlrLayerShellState,
     popups: PopupManager,
@@ -157,6 +157,8 @@ pub(crate) struct State {
     portal_events: Option<channel::SyncSender<crate::portals::Event>>,
     portal_generation: u64,
     appearance: crate::portals::Appearance,
+    file_chooser: crate::config::FileChooserMode,
+    pending_choosers: Vec<portals::PendingFileChooser>,
     pub(super) checkpoints: Option<crate::session::store::Writer>,
     pub(super) lease: Option<crate::session::Lease>,
     pub(super) automatic_session: bool,
@@ -355,7 +357,7 @@ impl State {
         let data_device_state = DataDeviceState::new::<Self>(&display_handle);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&display_handle);
         let xdg_shell_state = XdgShellState::new::<Self>(&display_handle);
-        let xdg_foreign_state = XdgForeignState::new::<Self>(&display_handle);
+        let xdg_foreign_state = xdg_foreign::XdgForeign::new(&display_handle);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&display_handle);
         let viewporter_state = ViewporterState::new::<Self>(&display_handle);
         let cursor_shape_state = CursorShapeManagerState::new::<Self>(&display_handle);
@@ -464,6 +466,8 @@ impl State {
             portal_events: None,
             portal_generation: 0,
             appearance: crate::portals::Appearance::from_config(config),
+            file_chooser: config.compositor.file_chooser,
+            pending_choosers: Vec::new(),
             checkpoints: None,
             lease: None,
             automatic_session: false,
