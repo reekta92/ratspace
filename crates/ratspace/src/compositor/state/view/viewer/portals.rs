@@ -28,6 +28,7 @@ impl State {
         let Some(display) = peer.as_pathname().and_then(display_path) else {
             return;
         };
+        let x11 = peer.as_pathname().and_then(x11_display);
 
         let qt_theme_configured = self.host.environment.contains_key("QT_QPA_PLATFORMTHEME");
         let file_chooser = self.file_chooser;
@@ -41,7 +42,7 @@ impl State {
             .spawn(move || {
                 let _guard = UPDATE.lock().unwrap_or_else(|e| e.into_inner());
                 if LATEST.load(Ordering::Relaxed) == ticket {
-                    publish(&display, qt_theme_configured, file_chooser);
+                    publish(&display, x11.as_deref(), qt_theme_configured, file_chooser);
                 }
             });
     }
@@ -71,6 +72,13 @@ fn display_path(peer: &Path) -> Option<PathBuf> {
     Some(peer.with_file_name(format!("wl-{nonce}")))
 }
 
+fn x11_display(peer: &Path) -> Option<String> {
+    let nonce = peer.file_name()?.to_str()?.strip_prefix("ui-")?;
+    let raw = fs::read_to_string(peer.with_file_name(format!("x11-{nonce}"))).ok()?;
+    let display = raw.trim();
+    (!display.is_empty()).then(|| display.to_owned())
+}
+
 fn should_set_qt_portal_theme(
     portal_ready: bool,
     configured: bool,
@@ -79,7 +87,12 @@ fn should_set_qt_portal_theme(
     portal_ready && !configured && inherited.is_none_or(|v| v.is_empty())
 }
 
-fn publish(display: &Path, qt_theme_configured: bool, file_chooser: FileChooserMode) {
+fn publish(
+    display: &Path,
+    x11: Option<&str>,
+    qt_theme_configured: bool,
+    file_chooser: FileChooserMode,
+) {
     let runtime = env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     let systemd = runtime
         .as_ref()
@@ -109,6 +122,9 @@ fn publish(display: &Path, qt_theme_configured: bool, file_chooser: FileChooserM
         command
             .env("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
             .arg("QT_QPA_PLATFORMTHEME");
+    }
+    if let Some(x11) = x11 {
+        command.env("DISPLAY", x11).arg("DISPLAY");
     }
     let status = command
         .env("WAYLAND_DISPLAY", display)

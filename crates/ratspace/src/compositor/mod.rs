@@ -115,7 +115,10 @@ impl Compositor {
                 compositor.state.activate_notifications(false);
                 json
             }
-            SessionStart::Background => true,
+            SessionStart::Background => {
+                compositor.state.start_xwayland(&compositor.event_loop);
+                true
+            }
         };
         let restored = match saved {
             Some(desktop) => compositor.state.restore_desktop(desktop)?,

@@ -78,6 +78,7 @@ pub(in crate::compositor) mod view;
 mod windows;
 mod xdg_foreign;
 mod xdg_shell;
+mod xwayland;
 
 use self::handlers::ClientState;
 pub(crate) use self::windows::PaneWindowRenderElement;
@@ -159,6 +160,7 @@ pub(crate) struct State {
     appearance: crate::portals::Appearance,
     file_chooser: crate::config::FileChooserMode,
     pending_choosers: Vec<portals::PendingFileChooser>,
+    xwayland: Option<xwayland::XWayland>,
     pub(super) checkpoints: Option<crate::session::store::Writer>,
     pub(super) lease: Option<crate::session::Lease>,
     pub(super) automatic_session: bool,
@@ -426,6 +428,7 @@ impl State {
                 portal_active: false,
                 signal,
                 display: socket_name,
+                x11_display: None,
                 environment: config.env.clone(),
             },
             display_handle,
@@ -468,6 +471,7 @@ impl State {
             appearance: crate::portals::Appearance::from_config(config),
             file_chooser: config.compositor.file_chooser,
             pending_choosers: Vec::new(),
+            xwayland: None,
             checkpoints: None,
             lease: None,
             automatic_session: false,

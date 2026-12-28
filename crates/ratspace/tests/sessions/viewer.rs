@@ -5,6 +5,8 @@ mod cast;
 mod notifications;
 #[path = "viewer/portals.rs"]
 mod portals;
+#[path = "viewer/xwayland.rs"]
+mod xwayland;
 use super::{Home, client, until};
 use ratspace_component::workspace::request;
 use rustix::net::{

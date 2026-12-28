@@ -12,6 +12,7 @@ pub(crate) struct PaneHost {
     pub tty: bool,
     pub portal_active: bool,
     pub display: OsString,
+    pub x11_display: Option<String>,
     pub environment: HashMap<String, String>,
     pub signal: Ping,
 }
@@ -77,8 +78,12 @@ impl PaneHost {
         if let Some(theme) = self.qt_platform_theme() {
             command.env("QT_QPA_PLATFORMTHEME", theme);
         }
-        if self.headless {
-            command.env_remove("DISPLAY");
+        if !self.environment.contains_key("DISPLAY") {
+            if let Some(x11) = &self.x11_display {
+                command.env("DISPLAY", x11);
+            } else if self.headless {
+                command.env_remove("DISPLAY");
+            }
         }
     }
 
